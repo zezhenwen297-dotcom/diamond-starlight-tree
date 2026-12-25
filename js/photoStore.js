@@ -81,7 +81,7 @@ export async function loadFolderPhotos() {
     if (!Array.isArray(arr)) return [];
     return arr.map((filename, idx) => ({
       id: `folder-${filename}`,
-      title: `回忆 #${idx + 1}`,
+      title: `圣诞 #${idx + 1}`,
       url: `./photos/${encodeURIComponent(filename)}`,
       source: 'folder',
     }));
@@ -96,6 +96,6 @@ export async function loadAllPhotos() {
   return all.map((item, idx) => ({
     ...item,
     index: idx,
-    title: item.source === 'folder' ? `回忆 #${idx + 1}` : item.title,
+    title: item.source === 'folder' ? `圣诞 #${idx + 1}` : item.title,
   }));
 }
