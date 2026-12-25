@@ -136,7 +136,7 @@ export function createGestureController({ video, camBox, gestureBtn, gestureTag,
         if (stableFrames >= 4 && pose === 'PINCH' && pinchArmed && now - lastActionAt > 750) {
           pinchArmed = false;
           lastActionAt = now;
-          gestureTag.textContent = handlers.isPhotoOpen() ? '👌 捏合：旋飞切换下一张回忆' : '👌 捏合：回忆照片 360° 飞来';
+          gestureTag.textContent = handlers.isPhotoOpen() ? '👌 捏合：旋飞切换下一张回忆' : '👌 捏合：圣诞照片 360° 飞来';
           handlers.onPinchPhoto();
         } else if (stableFrames >= (handlers.isPhotoOpen() && pose === 'FIST' ? 8 : 5) && now - lastActionAt > 1100) {
           if (pose === 'FIST') {

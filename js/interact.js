@@ -1,8 +1,8 @@
 // 星钻圣诞树 · 交互控制、照片 360° 旋飞出入、钻石银河雨、音乐律动与精准手势对接
-import { createStarlightScene } from './scene.js?v=2';
-import { createGestureController } from './gestures.js?v=2';
-import { loadPhotoNotes, savePhotoNote, loadWishes, saveWish, seedPhotoNotes } from './config.js?v=2';
-import { loadAllPhotos, saveUploadedFiles, clearUploadedPhotos } from './photoStore.js?v=2';
+import { createStarlightScene } from './scene.js?v=3';
+import { createGestureController } from './gestures.js?v=3';
+import { loadPhotoNotes, savePhotoNote, loadWishes, saveWish, seedPhotoNotes } from './config.js?v=3';
+import { loadAllPhotos, saveUploadedFiles, clearUploadedPhotos } from './photoStore.js?v=3';
 
 const $ = (id) => document.getElementById(id);
 const container = $('canvas-container');
@@ -22,13 +22,13 @@ let photoAnimTimer = null;
 
 const app = createStarlightScene(container, (idx) => openPolaroid(idx));
 
-// 启动时自动加载 photos/ 文件夹 + 浏览器本地导入的回忆照片（空相册也能优雅运行）
+// 启动时自动加载 photos/ 文件夹 + 浏览器本地导入的圣诞照片（空相册也能优雅运行）
 async function syncPhotos(silent = true) {
   const list = await loadAllPhotos();
   app.rebuildPhotos(list);
   const hasUploads = list.some((p) => p.source === 'upload');
   $('clearPhotosBtn').hidden = !hasUploads;
-  if (!silent) showToast(`已挂上 ${list.length} 张回忆照片 ✦`);
+  if (!silent) showToast(`已挂上 ${list.length} 张圣诞照片 ✦`);
 }
 syncPhotos(true);
 
@@ -191,7 +191,7 @@ function setFlyOrigin(idx) {
 function openPolaroid(idx) {
   if (!app.photos.length) {
     setDockOpen(true);
-    showToast('树上还没有照片，点右侧「＋ 添加回忆照片」马上挂上去 ✦');
+    showToast('树上还没有照片，点右侧「＋ 添加圣诞照片」马上挂上去 ✦');
     return;
   }
   clearTimeout(photoAnimTimer);
@@ -253,7 +253,7 @@ function closePolaroid() {
 function nextSequentialPhoto() {
   if (!app.photos.length) {
     setDockOpen(true);
-    showToast('树上还没有照片，点右侧「＋ 添加回忆照片」就能挂满圣诞树 ✦');
+    showToast('树上还没有照片，点右侧「＋ 添加圣诞照片」就能挂满圣诞树 ✦');
     return;
   }
   const next = currentPhotoIdx < 0 ? 0 : (currentPhotoIdx + 1) % app.photos.length;

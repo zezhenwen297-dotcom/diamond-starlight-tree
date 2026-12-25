@@ -6,16 +6,16 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import {
   THEMES, TREE_BASE_Y, TREE_HEIGHT, TREE_BASE_R,
   buildTreeSandPositions, buildGalaxySea,
-} from './config.js?v=2';
+} from './config.js?v=3';
 import {
   TREE_SAND_VERT, TREE_SAND_FRAG, SEA_VERT, SEA_FRAG,
   createNeedleStarTexture, buildSpiralRibbonGeometry,
-} from './shaders.js?v=2';
+} from './shaders.js?v=3';
 import {
   createGossamerVeil, createDiamondPolaris, createFallingDiamonds,
-} from './veil.js?v=2';
-import { createStarEffects } from './effects.js?v=2';
-import { createSantaSystem } from './santa.js?v=2';
+} from './veil.js?v=3';
+import { createStarEffects } from './effects.js?v=3';
+import { createSantaSystem } from './santa.js?v=3';
 
 const TREE_COUNT = 36000;
 const SEA_COUNT = 38000;
