@@ -6,16 +6,16 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import {
   THEMES, TREE_BASE_Y, TREE_HEIGHT, TREE_BASE_R,
   buildTreeSandPositions, buildGalaxySea,
-} from './config.js?v=7';
+} from './config.js?v=8';
 import {
   TREE_SAND_VERT, TREE_SAND_FRAG, SEA_VERT, SEA_FRAG,
   createNeedleStarTexture, buildSpiralRibbonGeometry,
-} from './shaders.js?v=7';
+} from './shaders.js?v=8';
 import {
   createGossamerVeil, createDiamondPolaris, createFallingDiamonds,
-} from './veil.js?v=7';
-import { createStarEffects } from './effects.js?v=7';
-import { createSantaSystem } from './santa.js?v=7';
+} from './veil.js?v=8';
+import { createStarEffects } from './effects.js?v=8';
+import { createSantaSystem } from './santa.js?v=8';
 
 const TREE_COUNT = 36000;
 const SEA_COUNT = 38000;
@@ -170,6 +170,12 @@ export function createStarlightScene(container, onPhotoClick) {
 
       const applyTex = (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace;
+        // 让照片在倾斜/远处也保持锐利：各向异性过滤 + 完整 mipmap
+        tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        tex.generateMipmaps = true;
+        tex.minFilter = THREE.LinearMipmapLinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.needsUpdate = true;
         const img = tex.image;
         if (img?.width && img?.height) {
           const imgAsp = img.width / img.height;
