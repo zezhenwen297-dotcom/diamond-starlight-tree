@@ -1,8 +1,8 @@
 // 星钻圣诞树 · 交互控制、照片 360° 旋飞出入、钻石银河雨、音乐律动与精准手势对接
-import { createStarlightScene } from './scene.js?v=6';
-import { createGestureController } from './gestures.js?v=6';
-import { loadPhotoNotes, savePhotoNote, loadWishes, saveWish, seedPhotoNotes } from './config.js?v=6';
-import { loadAllPhotos, saveUploadedFiles, clearUploadedPhotos } from './photoStore.js?v=6';
+import { createStarlightScene } from './scene.js?v=7';
+import { createGestureController } from './gestures.js?v=7';
+import { loadPhotoNotes, savePhotoNote, loadWishes, saveWish, seedPhotoNotes } from './config.js?v=7';
+import { loadAllPhotos, saveUploadedFiles, clearUploadedPhotos } from './photoStore.js?v=7';
 
 const $ = (id) => document.getElementById(id);
 const container = $('canvas-container');
@@ -178,14 +178,62 @@ function triggerRain() {
 $('rainBtn').addEventListener('click', triggerRain);
 $('quickRainBtn').addEventListener('click', triggerRain);
 
-// 访问开场自动庆祝：钻石银河雨 + 三连五彩烟花（每次打开页面自动来一轮）
-function autoCelebrateOnVisit() {
-  triggerRain();
-  app.spawnFirework();
-  setTimeout(() => app.spawnFirework(), 620);
-  setTimeout(() => app.spawnFirework(), 1240);
+// 访问开场自动庆典：流星雨 + 五彩烟花，持续 15 分钟（切到后台会暂停，回来继续直到期满）
+const CELEBRATION_MS = 15 * 60 * 1000; // 庆典总时长：15 分钟
+const CELEBRATION_START = 6200;        // 等树的螺旋点亮动画成形后再开场
+const RAIN_GAP = 7000;                 // 每 7 秒铺一波银河雨（单波约 8 秒，波波相接）
+const FIREWORK_GAP = 4200;             // 每 4.2 秒放一朵五彩烟花
+
+let celebrationDeadline = 0;
+let celebrationTimers = [];
+
+function clearCelebrationTimers() {
+  celebrationTimers.forEach((t) => clearTimeout(t));
+  celebrationTimers = [];
 }
-setTimeout(autoCelebrateOnVisit, 6200); // 等树的螺旋点亮动画成形后再绽放
+
+// 银河雨：一波接一波，不弹提示免得刷屏
+function pumpRain(deadline) {
+  if (Date.now() >= deadline) return;
+  app.triggerDiamondRain();
+  celebrationTimers.push(setTimeout(() => pumpRain(deadline), RAIN_GAP));
+}
+
+// 烟花：连续绽放，左右交替
+function pumpFirework(deadline) {
+  if (Date.now() >= deadline) return;
+  app.spawnFirework();
+  celebrationTimers.push(setTimeout(() => pumpFirework(deadline), FIREWORK_GAP));
+}
+
+function resumeCelebration() {
+  const left = celebrationDeadline - Date.now();
+  if (left <= 0) return;
+  celebrationDeadline = Date.now() + left;
+  clearCelebrationTimers();
+  pumpRain(celebrationDeadline);
+  pumpFirework(celebrationDeadline);
+  celebrationTimers.push(setTimeout(() => {
+    clearCelebrationTimers();
+    app.triggerDiamondRain();
+    showToast('十五分钟的璀璨落幕，愿这个圣诞夜余星长明 ✦');
+  }, left));
+}
+
+function startCelebration() {
+  celebrationDeadline = Date.now() + CELEBRATION_MS;
+  triggerRain();
+  showToast('璀璨庆典开幕：流星雨与五彩烟花将为你持续 15 分钟 ✦');
+  resumeCelebration();
+}
+setTimeout(startCelebration, CELEBRATION_START);
+
+// 切到后台（锁屏、换 App）时暂停，回到前台继续剩下的时长
+document.addEventListener('visibilitychange', () => {
+  if (!celebrationDeadline) return;
+  if (document.hidden) clearCelebrationTimers();
+  else resumeCelebration();
+});
 $('santaBtn').addEventListener('click', () => {
   app.triggerSanta();
   showToast('圣诞老人驾着星光雪橇飞来洒礼物啦 🎅');
