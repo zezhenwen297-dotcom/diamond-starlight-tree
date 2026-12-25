@@ -1,9 +1,9 @@
 // 星钻圣诞树 · 交互控制、照片 360° 旋飞出入、钻石银河雨、音乐律动与精准手势对接
-import { createStarlightScene } from './scene.js?v=16';
-import { getQuality } from './quality.js?v=16';
-import { createGestureController } from './gestures.js?v=16';
-import { loadPhotoNotes, savePhotoNote, loadWishes, saveWish, seedPhotoNotes } from './config.js?v=16';
-import { loadAllPhotos, saveUploadedFiles, clearUploadedPhotos } from './photoStore.js?v=16';
+import { createStarlightScene } from './scene.js?v=17';
+import { getQuality } from './quality.js?v=17';
+import { createGestureController } from './gestures.js?v=17';
+import { loadPhotoNotes, savePhotoNote, loadWishes, saveWish, seedPhotoNotes } from './config.js?v=17';
+import { loadAllPhotos, saveUploadedFiles, clearUploadedPhotos } from './photoStore.js?v=17';
 
 const $ = (id) => document.getElementById(id);
 const container = $('canvas-container');

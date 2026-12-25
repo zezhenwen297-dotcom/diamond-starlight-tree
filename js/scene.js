@@ -6,16 +6,16 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import {
   THEMES, TREE_BASE_Y, TREE_HEIGHT, TREE_BASE_R,
   buildTreeSandPositions, buildGalaxySea,
-} from './config.js?v=16';
+} from './config.js?v=17';
 import {
   TREE_SAND_VERT, TREE_SAND_FRAG, SEA_VERT, SEA_FRAG,
   createNeedleStarTexture, buildSpiralRibbonGeometry,
-} from './shaders.js?v=16';
+} from './shaders.js?v=17';
 import {
   createGossamerVeil, createDiamondPolaris, createFallingDiamonds,
-} from './veil.js?v=16';
-import { createStarEffects } from './effects.js?v=16';
-import { createSantaSystem } from './santa.js?v=16';
+} from './veil.js?v=17';
+import { createStarEffects } from './effects.js?v=17';
+import { createSantaSystem } from './santa.js?v=17';
 
 let TREE_COUNT = 36000;
 let SEA_COUNT = 38000;
@@ -27,7 +27,7 @@ const LEAD_START = 1.6;   // 银河绽开近半时，领航星从容起飞
 const LEAD_DUR = 7.8;     // 领航星优雅缓慢盘旋上升耗时（比之前慢一倍）
 const LEAD_END = LEAD_START + LEAD_DUR; // 9.4s 落定树顶
 
-import { getQuality } from './quality.js?v=16';
+import { getQuality } from './quality.js?v=17';
 export function createStarlightScene(container, onPhotoClick) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#040b1e');
@@ -153,7 +153,7 @@ export function createStarlightScene(container, onPhotoClick) {
     };
     next();
   }
-  const realFrameTex = loader.load('./assets/diamond-frame.png', (t) => { t.colorSpace = THREE.SRGBColorSpace; });
+  const realFrameTex = loader.load('./assets/diamond-frame.webp', (t) => { t.colorSpace = THREE.SRGBColorSpace; });
   let photosVisible = true;
   let hiddenPhotoIdx = -1;
 

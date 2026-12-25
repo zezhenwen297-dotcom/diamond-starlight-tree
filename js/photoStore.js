@@ -1,6 +1,6 @@
 // 星钻圣诞树 · 通用开源相册引擎（自动读取 photos/manifest.json + 浏览器 IndexedDB 持久化用户上传照片）
 
-import { getQuality } from './quality.js?v=16';
+import { getQuality } from './quality.js?v=17';
 
 const DB_NAME = 'xinzuan_tree_photos_v1';
 const STORE_NAME = 'uploads';
@@ -86,8 +86,8 @@ export async function loadFolderPhotos() {
       id: `folder-${filename}`,
       title: `圣诞 #${idx + 1}`,
       url: `./photos/${encodeURIComponent(filename)}`,
-      // 树上相框用缩略图（高清档 1200px，均衡/流畅档 900px），点开大图仍用原图
-      thumbUrl: `./photos/${thumbDir}/${encodeURIComponent(filename.replace(/\.(png|jpe?g)$/i, '.jpg'))}`,
+      // 树上相框用 webp 缩略图（高清档 1100px，均衡/流畅档 820px，单张仅约 40~70KB，弱网友好），点开大图仍用原图
+      thumbUrl: `./photos/${thumbDir}/${encodeURIComponent(filename.replace(/\.(png|jpe?g)$/i, '.webp'))}`,
       source: 'folder',
     }));
   } catch {
