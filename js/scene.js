@@ -6,16 +6,16 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import {
   THEMES, TREE_BASE_Y, TREE_HEIGHT, TREE_BASE_R,
   buildTreeSandPositions, buildGalaxySea,
-} from './config.js?v=9';
+} from './config.js?v=10';
 import {
   TREE_SAND_VERT, TREE_SAND_FRAG, SEA_VERT, SEA_FRAG,
   createNeedleStarTexture, buildSpiralRibbonGeometry,
-} from './shaders.js?v=9';
+} from './shaders.js?v=10';
 import {
   createGossamerVeil, createDiamondPolaris, createFallingDiamonds,
-} from './veil.js?v=9';
-import { createStarEffects } from './effects.js?v=9';
-import { createSantaSystem } from './santa.js?v=9';
+} from './veil.js?v=10';
+import { createStarEffects } from './effects.js?v=10';
+import { createSantaSystem } from './santa.js?v=10';
 
 const TREE_COUNT = 36000;
 const SEA_COUNT = 38000;
@@ -27,6 +27,7 @@ const LEAD_START = 1.6;   // 银河绽开近半时，领航星从容起飞
 const LEAD_DUR = 7.8;     // 领航星优雅缓慢盘旋上升耗时（比之前慢一倍）
 const LEAD_END = LEAD_START + LEAD_DUR; // 9.4s 落定树顶
 
+import { getQuality } from './quality.js?v=10';
 export function createStarlightScene(container, onPhotoClick) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#040b1e');
@@ -37,12 +38,14 @@ export function createStarlightScene(container, onPhotoClick) {
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
   renderer.setSize(window.innerWidth, window.innerHeight);
-  // 渲染分辨率上限：像素总数压到约 3.2M 以内，弱显卡/大屏高 DPI 电脑也不会因显存不足而画花
+  // 渲染分辨率按显卡档次自适应：强显卡（如 RTX 5060/4090、Apple M 系）跑满高分辨率，弱显卡自动降档保流畅
+  const quality = getQuality();
+  const Q = quality.conf;
   function pickPixelRatio() {
     const dpr = window.devicePixelRatio || 1;
     const area = window.innerWidth * window.innerHeight;
-    let pr = Math.min(dpr, 2);
-    while (pr > 1 && area * pr * pr > 3200000) pr -= 0.25;
+    let pr = Math.min(dpr, Q.maxDPR);
+    while (pr > 1 && area * pr * pr > Q.maxPixels) pr -= 0.25;
     return Math.max(1, pr);
   }
   renderer.setPixelRatio(pickPixelRatio());
@@ -52,7 +55,7 @@ export function createStarlightScene(container, onPhotoClick) {
 
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.42, 0.38, 0.78);
+  const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), Q.bloom[0], Q.bloom[1], Q.bloom[2]);
   composer.addPass(bloomPass);
 
   const root = new THREE.Group();
@@ -64,7 +67,7 @@ export function createStarlightScene(container, onPhotoClick) {
   const polaris = createDiamondPolaris(root, starTex);
   const diamondSnow = createFallingDiamonds(scene);
   const santa = createSantaSystem(scene, null);
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = Math.min(window.devicePixelRatio || 1, Q.maxDPR);
 
   // 1. 脚下浩瀚螺旋银河涟漪星海（38000 颗细沙，慢慢旋转绽开）
   const seaData = buildGalaxySea(SEA_COUNT);
@@ -199,11 +202,11 @@ export function createStarlightScene(container, onPhotoClick) {
       const applyTex = (srcTex) => {
         let tex = srcTex;
         const img = srcTex.image;
-        // 显存安全阀：任何贴图长边超过 1024 都先缩到这个尺寸（弱显卡/手机才不会卡或空白）
+        // 显存安全阀：贴图长边超过当前档位上限都先缩下来（强显卡可到 1600，弱机 768）
         if (img && img.width && img.height) {
           const longest = Math.max(img.width, img.height);
-          if (longest > 1024) {
-            const scale = 1024 / longest;
+          if (longest > Q.tex) {
+            const scale = Q.tex / longest;
             const cv = document.createElement('canvas');
             cv.width = Math.round(img.width * scale);
             cv.height = Math.round(img.height * scale);
@@ -214,7 +217,7 @@ export function createStarlightScene(container, onPhotoClick) {
         }
         tex.colorSpace = THREE.SRGBColorSpace;
         // 让照片在倾斜/远处也保持锐利：各向异性过滤 + 完整 mipmap
-        tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        tex.anisotropy = Math.min(Q.aniso, renderer.capabilities.getMaxAnisotropy());
         tex.generateMipmaps = true;
         tex.minFilter = THREE.LinearMipmapLinearFilter;
         tex.magFilter = THREE.LinearFilter;

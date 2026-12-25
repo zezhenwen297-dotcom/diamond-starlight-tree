@@ -1,8 +1,9 @@
 // 星钻圣诞树 · 交互控制、照片 360° 旋飞出入、钻石银河雨、音乐律动与精准手势对接
-import { createStarlightScene } from './scene.js?v=9';
-import { createGestureController } from './gestures.js?v=9';
-import { loadPhotoNotes, savePhotoNote, loadWishes, saveWish, seedPhotoNotes } from './config.js?v=9';
-import { loadAllPhotos, saveUploadedFiles, clearUploadedPhotos } from './photoStore.js?v=9';
+import { createStarlightScene } from './scene.js?v=10';
+import { getQuality } from './quality.js?v=10';
+import { createGestureController } from './gestures.js?v=10';
+import { loadPhotoNotes, savePhotoNote, loadWishes, saveWish, seedPhotoNotes } from './config.js?v=10';
+import { loadAllPhotos, saveUploadedFiles, clearUploadedPhotos } from './photoStore.js?v=10';
 
 const $ = (id) => document.getElementById(id);
 const container = $('canvas-container');
@@ -21,6 +22,14 @@ let photoOpen = false;
 let photoAnimTimer = null;
 
 const app = createStarlightScene(container, (idx) => openPolaroid(idx));
+
+// 首次进入时告知本机画质档位（高清档才会提示，免得打扰）
+(function announceQuality() {
+  const q = getQuality();
+  if (q.tier !== 'high') return;
+  const shortName = (q.gpu.match(/(RTX\s?\d{4}|GTX\s?\d{3,4}|Arc\s?[A-Z]?\d{3}|Apple M\d(\s(Pro|Max|Ultra))?|Radeon RX\s?\d{4}|Iris Xe)/i) || [''])[0];
+  setTimeout(() => showToast(`已为 ${shortName || '你的显卡'} 开启高清模式 ✦`), 900);
+})();
 
 // 启动时自动加载 photos/ 文件夹 + 浏览器本地导入的圣诞照片（空相册也能优雅运行）
 async function syncPhotos(silent = true) {
