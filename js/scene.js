@@ -6,16 +6,16 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import {
   THEMES, TREE_BASE_Y, TREE_HEIGHT, TREE_BASE_R,
   buildTreeSandPositions, buildGalaxySea,
-} from './config.js?v=8';
+} from './config.js?v=9';
 import {
   TREE_SAND_VERT, TREE_SAND_FRAG, SEA_VERT, SEA_FRAG,
   createNeedleStarTexture, buildSpiralRibbonGeometry,
-} from './shaders.js?v=8';
+} from './shaders.js?v=9';
 import {
   createGossamerVeil, createDiamondPolaris, createFallingDiamonds,
-} from './veil.js?v=8';
-import { createStarEffects } from './effects.js?v=8';
-import { createSantaSystem } from './santa.js?v=8';
+} from './veil.js?v=9';
+import { createStarEffects } from './effects.js?v=9';
+import { createSantaSystem } from './santa.js?v=9';
 
 const TREE_COUNT = 36000;
 const SEA_COUNT = 38000;
@@ -37,7 +37,15 @@ export function createStarlightScene(container, onPhotoClick) {
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  // 渲染分辨率上限：像素总数压到约 3.2M 以内，弱显卡/大屏高 DPI 电脑也不会因显存不足而画花
+  function pickPixelRatio() {
+    const dpr = window.devicePixelRatio || 1;
+    const area = window.innerWidth * window.innerHeight;
+    let pr = Math.min(dpr, 2);
+    while (pr > 1 && area * pr * pr > 3200000) pr -= 0.25;
+    return Math.max(1, pr);
+  }
+  renderer.setPixelRatio(pickPixelRatio());
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   container.appendChild(renderer.domElement);
@@ -117,12 +125,32 @@ export function createStarlightScene(container, onPhotoClick) {
   let photoMeshes = [];
   let photos = [];
   const loader = new THREE.TextureLoader();
+  // 相框图片的加载队列：最多 4 张并发，失败自动换源重试（弱网/弱显卡上不会集体空白）
+  const photoLoadQueue = [];
+  let photoLoadsActive = 0;
+  function pumpPhotoQueue() {
+    while (photoLoadsActive < 4 && photoLoadQueue.length) {
+      const job = photoLoadQueue.shift();
+      photoLoadsActive++;
+      job(() => { photoLoadsActive--; pumpPhotoQueue(); });
+    }
+  }
+  function loadPhotoTexture(ld, urls, onTex, done) {
+    let i = 0;
+    const next = () => {
+      if (i >= urls.length) return done();
+      const u = urls[i++];
+      ld.load(u, (tex) => { onTex(tex); done(); }, undefined, () => setTimeout(next, 700));
+    };
+    next();
+  }
   const realFrameTex = loader.load('./assets/diamond-frame.png', (t) => { t.colorSpace = THREE.SRGBColorSpace; });
   let photosVisible = true;
   let hiddenPhotoIdx = -1;
 
   const FRAME_ASPECT = 622 / 878;
   function rebuildPhotos(newList) {
+    photoLoadQueue.length = 0; // 丢弃上一批还没加载完的请求
     // 清理旧挂件释放显存
     while (photoGroup.children.length) {
       const cg = photoGroup.children[0];
@@ -168,7 +196,22 @@ export function createStarlightScene(container, onPhotoClick) {
       rimMesh.userData = { photoIndex: idx, item };
       cardGroup.add(picMesh, rimMesh);
 
-      const applyTex = (tex) => {
+      const applyTex = (srcTex) => {
+        let tex = srcTex;
+        const img = srcTex.image;
+        // 显存安全阀：任何贴图长边超过 1024 都先缩到这个尺寸（弱显卡/手机才不会卡或空白）
+        if (img && img.width && img.height) {
+          const longest = Math.max(img.width, img.height);
+          if (longest > 1024) {
+            const scale = 1024 / longest;
+            const cv = document.createElement('canvas');
+            cv.width = Math.round(img.width * scale);
+            cv.height = Math.round(img.height * scale);
+            cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+            tex = new THREE.CanvasTexture(cv);
+            tex.image = cv;
+          }
+        }
         tex.colorSpace = THREE.SRGBColorSpace;
         // 让照片在倾斜/远处也保持锐利：各向异性过滤 + 完整 mipmap
         tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -176,9 +219,9 @@ export function createStarlightScene(container, onPhotoClick) {
         tex.minFilter = THREE.LinearMipmapLinearFilter;
         tex.magFilter = THREE.LinearFilter;
         tex.needsUpdate = true;
-        const img = tex.image;
-        if (img?.width && img?.height) {
-          const imgAsp = img.width / img.height;
+        const iw = tex.image?.width, ih = tex.image?.height;
+        if (iw && ih) {
+          const imgAsp = iw / ih;
           if (imgAsp > boxAsp) {
             tex.repeat.set(boxAsp / imgAsp, 1);
             tex.offset.set((1 - boxAsp / imgAsp) / 2, 0);
@@ -188,12 +231,14 @@ export function createStarlightScene(container, onPhotoClick) {
           }
         }
         picMat.color.setRGB(0.92, 0.92, 0.92);
+        if (picMat.map && picMat.map !== tex) picMat.map.dispose();
         picMat.map = tex;
         picMat.needsUpdate = true;
       };
-      loader.load(item.url, applyTex, undefined, () => {
-        if (item.fallbackUrl) loader.load(item.fallbackUrl, applyTex);
-      });
+      // 树上的相框优先用轻量缩略图，失败时退回原图，再失败退回占位图；限并发 4，避免弱网把 30 张图全挤出错误
+      const urls = [item.thumbUrl, item.url, item.fallbackUrl].filter(Boolean);
+      photoLoadQueue.push((finish) => loadPhotoTexture(loader, urls, applyTex, finish));
+      pumpPhotoQueue();
 
       const nebAng = idx * 2.39996, nebR = 6.8 + (idx % 3) * 2.0;
       cardGroup.userData = {

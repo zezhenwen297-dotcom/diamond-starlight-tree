@@ -83,6 +83,8 @@ export async function loadFolderPhotos() {
       id: `folder-${filename}`,
       title: `圣诞 #${idx + 1}`,
       url: `./photos/${encodeURIComponent(filename)}`,
+      // 树上相框用 900px 缩略图（弱网/弱显卡也秒开），点开大图仍用原图
+      thumbUrl: `./photos/thumb/${encodeURIComponent(filename.replace(/\.(png|jpe?g)$/i, '.jpg'))}`,
       source: 'folder',
     }));
   } catch {

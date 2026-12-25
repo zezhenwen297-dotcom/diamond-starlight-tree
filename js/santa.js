@@ -1,6 +1,6 @@
 // 星钻圣诞树 · 树后夜空星光圣诞老人驯鹿雪橇 & 洒碎钻礼物盒特效
 import * as THREE from 'three';
-import { TREE_BASE_Y } from './config.js?v=8';
+import { TREE_BASE_Y } from './config.js?v=9';
 
 // 精绘银金星光风格的「驯鹿雪橇 + 圣诞老人」剪影贴图（同步整页星钻高级感，不土气）
 function createSantaSleighTexture() {

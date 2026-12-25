@@ -1,8 +1,8 @@
 // 星钻圣诞树 · 交互控制、照片 360° 旋飞出入、钻石银河雨、音乐律动与精准手势对接
-import { createStarlightScene } from './scene.js?v=8';
-import { createGestureController } from './gestures.js?v=8';
-import { loadPhotoNotes, savePhotoNote, loadWishes, saveWish, seedPhotoNotes } from './config.js?v=8';
-import { loadAllPhotos, saveUploadedFiles, clearUploadedPhotos } from './photoStore.js?v=8';
+import { createStarlightScene } from './scene.js?v=9';
+import { createGestureController } from './gestures.js?v=9';
+import { loadPhotoNotes, savePhotoNote, loadWishes, saveWish, seedPhotoNotes } from './config.js?v=9';
+import { loadAllPhotos, saveUploadedFiles, clearUploadedPhotos } from './photoStore.js?v=9';
 
 const $ = (id) => document.getElementById(id);
 const container = $('canvas-container');
@@ -279,11 +279,16 @@ function refreshNotePreview(id) {
 function fillPolaroidContent(idx) {
   const item = app.photos[idx];
   polaroidCard.classList.remove('flipped');
+  // 先清掉上一张，避免新图还没到就继续显示旧图（看起来像"图文对不上"）
+  polaroidImg.classList.add('img-loading');
+  polaroidImg.onload = () => polaroidImg.classList.remove('img-loading');
   polaroidImg.onerror = () => {
     polaroidImg.onerror = null;
-    polaroidImg.src = item.fallbackUrl;
-    if (polaroidBgImg) polaroidBgImg.src = item.fallbackUrl;
+    polaroidImg.src = item.fallbackUrl || item.url;
+    if (polaroidBgImg) polaroidBgImg.src = item.fallbackUrl || item.url;
   };
+  polaroidImg.removeAttribute('src');
+  void polaroidImg.offsetWidth;
   polaroidImg.src = item.url;
   if (polaroidBgImg) polaroidBgImg.src = item.url;
   $('polaroidTitle').textContent = `✦ ${item.title}`;
