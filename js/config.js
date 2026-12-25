@@ -219,6 +219,22 @@ export function savePhotoNote(id, text) {
   all[id] = text;
   localStorage.setItem(NOTE_KEY, JSON.stringify(all));
 }
+
+// 站点内置手记（./notes.json）：只补齐本机缺失的条目，绝不覆盖访客自己写的内容
+export function seedPhotoNotes(remote) {
+  if (!remote || typeof remote !== 'object') return false;
+  const all = loadPhotoNotes();
+  let changed = false;
+  Object.keys(remote).forEach((id) => {
+    const text = remote[id];
+    if (typeof text === 'string' && text.trim() && !(id in all)) {
+      all[id] = text;
+      changed = true;
+    }
+  });
+  if (changed) localStorage.setItem(NOTE_KEY, JSON.stringify(all));
+  return changed;
+}
 export function loadWishes() {
   try { return JSON.parse(localStorage.getItem(WISH_KEY) || '[]'); } catch { return []; }
 }

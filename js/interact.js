@@ -1,7 +1,7 @@
 // 星钻圣诞树 · 交互控制、照片 360° 旋飞出入、钻石银河雨、音乐律动与精准手势对接
 import { createStarlightScene } from './scene.js';
 import { createGestureController } from './gestures.js';
-import { loadPhotoNotes, savePhotoNote, loadWishes, saveWish } from './config.js';
+import { loadPhotoNotes, savePhotoNote, loadWishes, saveWish, seedPhotoNotes } from './config.js';
 import { loadAllPhotos, saveUploadedFiles, clearUploadedPhotos } from './photoStore.js';
 
 const $ = (id) => document.getElementById(id);
@@ -31,6 +31,19 @@ async function syncPhotos(silent = true) {
   if (!silent) showToast(`已挂上 ${list.length} 张回忆照片 ✦`);
 }
 syncPhotos(true);
+
+// 站点内置手记：把 ./notes.json 播种进本机（只补缺失条目，访客自己写的永不覆盖）
+async function seedNotesFromSite() {
+  try {
+    const res = await fetch(`./notes.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const remote = await res.json();
+    if (seedPhotoNotes(remote)) {
+      showToast('树上的手记已永久载入 ✦');
+    }
+  } catch {}
+}
+seedNotesFromSite();
 
 $('photoFileInput').addEventListener('change', async (e) => {
   const added = await saveUploadedFiles(e.target.files);
