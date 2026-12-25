@@ -1,9 +1,9 @@
 // 星钻圣诞树 · 交互控制、照片 360° 旋飞出入、钻石银河雨、音乐律动与精准手势对接
-import { createStarlightScene } from './scene.js?v=10';
-import { getQuality } from './quality.js?v=10';
-import { createGestureController } from './gestures.js?v=10';
-import { loadPhotoNotes, savePhotoNote, loadWishes, saveWish, seedPhotoNotes } from './config.js?v=10';
-import { loadAllPhotos, saveUploadedFiles, clearUploadedPhotos } from './photoStore.js?v=10';
+import { createStarlightScene } from './scene.js?v=16';
+import { getQuality } from './quality.js?v=16';
+import { createGestureController } from './gestures.js?v=16';
+import { loadPhotoNotes, savePhotoNote, loadWishes, saveWish, seedPhotoNotes } from './config.js?v=16';
+import { loadAllPhotos, saveUploadedFiles, clearUploadedPhotos } from './photoStore.js?v=16';
 
 const $ = (id) => document.getElementById(id);
 const container = $('canvas-container');
@@ -23,9 +23,29 @@ let photoAnimTimer = null;
 
 const app = createStarlightScene(container, (idx) => openPolaroid(idx));
 
+// 诊断模式：网址加 ?diag 时左下角实时显示 档位 / 帧率 / 已降档级数 / 开场进度，方便定位卡顿
+if (location.search.includes('diag')) {
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:99999;font:12px/1.5 monospace;color:#9fe;background:#0009;padding:4px 6px;white-space:pre;pointer-events:none;border-radius:6px';
+  document.body.appendChild(box);
+  let errText = '';
+  window.addEventListener('error', (e) => { errText = `${e.message} @${(e.filename || '').split('/').pop()}:${e.lineno}`; });
+  window.addEventListener('unhandledrejection', (e) => { errText = 'rej: ' + String(e.reason).slice(0, 160); });
+  setInterval(() => {
+    const x = window.__xinzuan;
+    box.textContent = (x
+      ? `tier ${x.quality}  pr ${x.pixelRatio()}  fps ${x.perf.fps}  lvl ${x.perf.level}  intro ${x.intro().toFixed(1)}s  tris ${x.triangles()}  calls ${x.calls()}`
+      : 'scene hook 未就绪') + (errText ? '\nERR ' + errText : '');
+  }, 500);
+}
+
 // 首次进入时告知本机画质档位（高清档才会提示，免得打扰）
 (function announceQuality() {
   const q = getQuality();
+  if (q.software) {
+    setTimeout(() => showToast('浏览器正在用软件渲染（硬件加速未开），开启后画质和流畅度都会明显变好 ✦'), 2600);
+    return;
+  }
   if (q.tier !== 'high') return;
   const shortName = (q.gpu.match(/(RTX\s?\d{4}|GTX\s?\d{3,4}|Arc\s?[A-Z]?\d{3}|Apple M\d(\s(Pro|Max|Ultra))?|Radeon RX\s?\d{4}|Iris Xe)/i) || [''])[0];
   setTimeout(() => showToast(`已为 ${shortName || '你的显卡'} 开启高清模式 ✦`), 900);
@@ -190,8 +210,31 @@ $('quickRainBtn').addEventListener('click', triggerRain);
 // 访问开场自动庆典：流星雨 + 五彩烟花，持续 15 分钟（切到后台会暂停，回来继续直到期满）
 const CELEBRATION_MS = 15 * 60 * 1000; // 庆典总时长：15 分钟
 const CELEBRATION_START = 6200;        // 等树的螺旋点亮动画成形后再开场
-const RAIN_GAP = 7000;                 // 每 7 秒铺一波银河雨（单波约 8 秒，波波相接）
-const FIREWORK_GAP = 4200;             // 每 4.2 秒放一朵五彩烟花
+let RAIN_GAP = 7000;                   // 每 7 秒铺一波银河雨（单波约 8 秒，波波相接）
+let FIREWORK_GAP = 4200;               // 每 4.2 秒放一朵五彩烟花
+
+// 帧率自适应：掉帧时放慢庆典节奏、减少碎钻数量，避免"越放越卡"
+(function watchPerf() {
+  let seenLevel = 0;
+  setInterval(() => {
+    const fps = (app.perf && app.perf.fps) || 60;
+    const lv = (app.perf && app.perf.level) || 0;
+    if (document.visibilityState !== 'visible' || fps < 8) return; // 后台/遮挡时的"假掉帧"不参与调节
+    if (fps < 40) {
+      RAIN_GAP = 11000;
+      FIREWORK_GAP = 8000;
+      if (lv < 3) app.setFxDensity(0.6);
+    } else if (fps > 52) {
+      RAIN_GAP = 7000;
+      FIREWORK_GAP = 4200;
+      if (lv < 3) app.setFxDensity(1);
+    }
+    if (lv > seenLevel) {
+      seenLevel = lv;
+      showToast('帧率偏低，已自动降档保流畅 ✦');
+    }
+  }, 2500);
+})();
 
 let celebrationDeadline = 0;
 let celebrationTimers = [];

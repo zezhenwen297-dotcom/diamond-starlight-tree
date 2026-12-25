@@ -1,6 +1,6 @@
 // 星钻圣诞树 · 领航星碎钻火花、天降钻石银河雨、地起极光星潮升空、超大三层五彩碎钻烟花与许愿星
 import * as THREE from 'three';
-import { TREE_BASE_Y, TREE_HEIGHT, TREE_BASE_R, THEMES } from './config.js?v=10';
+import { TREE_BASE_Y, TREE_HEIGHT, TREE_BASE_R, THEMES } from './config.js?v=16';
 
 const GEM_SPARK_VERT = `
   attribute float aLife;
@@ -213,6 +213,9 @@ export function createStarEffects(root, scene, starTex) {
   // 4. 超大丰满层层叠叠「五颜六色三层高定碎钻牡丹烟花」（520 颗/朵，画面左右高空盛大绽放，4 主题通用）
   const fwPool = createSparkPool(scene, 7200, dpr);
   let fwSideToggle = -1;
+  // 特效密度系数：1 = 标准；弱机自动降到 0.55，减少碎钻数量
+  let fxDensity = 1;
+  function setFxDensity(d) { fxDensity = Math.max(0.3, Math.min(1, d)); }
 
   function spawnFirework(customOrigin) {
     let o = customOrigin;
@@ -222,9 +225,10 @@ export function createStarEffects(root, scene, starTex) {
       o = new THREE.Vector3(sideX, 4.6 + Math.random() * 7.0, -4.5 + Math.random() * 5.5);
     }
     const pal = RAINBOW_FIREWORKS[Math.floor(Math.random() * RAINBOW_FIREWORKS.length)];
+    const n1 = Math.round(240 * fxDensity), n2 = Math.round(170 * fxDensity), n3 = Math.round(110 * fxDensity);
 
     // 第一层：超大丰满五彩外牡丹花冠（240 颗，高初速大半径 + 漫长绚丽拖坠）
-    for (let i = 0; i < 240; i++) {
+    for (let i = 0; i < n1; i++) {
       const u = Math.random() * Math.PI * 2, v = Math.acos(2 * Math.random() - 1);
       const sp = 6.6 + Math.random() * 4.2;
       const col = pal.outer[Math.floor((u / (Math.PI * 2)) * pal.outer.length) % pal.outer.length];
@@ -235,7 +239,7 @@ export function createStarEffects(root, scene, starTex) {
       );
     }
     // 第二层：饱满撞色中花冠（170 颗，层层叠叠立体层次）
-    for (let i = 0; i < 170; i++) {
+    for (let i = 0; i < n2; i++) {
       const u = Math.random() * Math.PI * 2, v = Math.acos(2 * Math.random() - 1);
       const sp = 3.8 + Math.random() * 2.8;
       fwPool.spawnOne(
@@ -245,7 +249,7 @@ export function createStarEffects(root, scene, starTex) {
       );
     }
     // 第三层：密镶璀璨星钻花心 + 细碎流苏星花（110 颗）
-    for (let i = 0; i < 110; i++) {
+    for (let i = 0; i < n3; i++) {
       const u = Math.random() * Math.PI * 2, v = Math.acos(2 * Math.random() - 1);
       const sp = 1.4 + Math.random() * 2.2;
       fwPool.spawnOne(
@@ -356,6 +360,6 @@ export function createStarEffects(root, scene, starTex) {
   return {
     resetTrail, updateLeadStar, emitSparkBurst,
     triggerDiamondRain, triggerAuroraRise, spawnFirework, launchWishStar,
-    updateTransients, setEffectTheme,
+    updateTransients, setEffectTheme, setFxDensity,
   };
 }

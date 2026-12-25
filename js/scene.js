@@ -6,19 +6,19 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import {
   THEMES, TREE_BASE_Y, TREE_HEIGHT, TREE_BASE_R,
   buildTreeSandPositions, buildGalaxySea,
-} from './config.js?v=10';
+} from './config.js?v=16';
 import {
   TREE_SAND_VERT, TREE_SAND_FRAG, SEA_VERT, SEA_FRAG,
   createNeedleStarTexture, buildSpiralRibbonGeometry,
-} from './shaders.js?v=10';
+} from './shaders.js?v=16';
 import {
   createGossamerVeil, createDiamondPolaris, createFallingDiamonds,
-} from './veil.js?v=10';
-import { createStarEffects } from './effects.js?v=10';
-import { createSantaSystem } from './santa.js?v=10';
+} from './veil.js?v=16';
+import { createStarEffects } from './effects.js?v=16';
+import { createSantaSystem } from './santa.js?v=16';
 
-const TREE_COUNT = 36000;
-const SEA_COUNT = 38000;
+let TREE_COUNT = 36000;
+let SEA_COUNT = 38000;
 const PHOTO_SIZES = [0.64, 0.38, 0.54, 0.42, 0.60, 0.36, 0.48, 0.58, 0.40, 0.46];
 
 // 开场三幕舒缓节奏参数（总计约 11 秒）
@@ -27,7 +27,7 @@ const LEAD_START = 1.6;   // 银河绽开近半时，领航星从容起飞
 const LEAD_DUR = 7.8;     // 领航星优雅缓慢盘旋上升耗时（比之前慢一倍）
 const LEAD_END = LEAD_START + LEAD_DUR; // 9.4s 落定树顶
 
-import { getQuality } from './quality.js?v=10';
+import { getQuality } from './quality.js?v=16';
 export function createStarlightScene(container, onPhotoClick) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#040b1e');
@@ -41,6 +41,9 @@ export function createStarlightScene(container, onPhotoClick) {
   // 渲染分辨率按显卡档次自适应：强显卡（如 RTX 5060/4090、Apple M 系）跑满高分辨率，弱显卡自动降档保流畅
   const quality = getQuality();
   const Q = quality.conf;
+  // 粒子数量同样按档位收敛：弱显卡少一些星点，肉眼几乎看不出差别，但填充率与顶点计算直接减半
+  TREE_COUNT = Math.min(TREE_COUNT, Q.tree || TREE_COUNT);
+  SEA_COUNT = Math.min(SEA_COUNT, Q.sea || SEA_COUNT);
   function pickPixelRatio() {
     const dpr = window.devicePixelRatio || 1;
     const area = window.innerWidth * window.innerHeight;
@@ -93,6 +96,9 @@ export function createStarlightScene(container, onPhotoClick) {
   const shapes = buildTreeSandPositions(TREE_COUNT);
   const curPos = new Float32Array(shapes.tree);
   let targetPos = shapes.tree;
+  // 树身 36000 个点只在"开场成形/切换形态"时做插值；稳定后彻底停下，省下每帧 10.8 万次浮点运算 + 400KB 显存上传
+  let morphActive = true;
+  let morphUntil = 0;
   const treeGeo = new THREE.BufferGeometry();
   treeGeo.setAttribute('position', new THREE.BufferAttribute(curPos, 3));
   treeGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(TREE_COUNT * 3), 3));
@@ -318,6 +324,8 @@ export function createStarlightScene(container, onPhotoClick) {
     if (!shapes[key]) return;
     activeShape = key;
     targetPos = shapes[key];
+    morphActive = true;
+    morphUntil = performance.now() + 2400; // 切换形态时只插值 2.4 秒，之后静止
     const isTree = key === 'tree';
     ribbon1.visible = isTree;
     ribbon2.visible = isTree;
@@ -380,8 +388,48 @@ export function createStarlightScene(container, onPhotoClick) {
   const invRootQuat = new THREE.Quaternion();
   const clock = new THREE.Clock();
 
+  // 帧率监护：低于 45fps 自动逐级降渲染分辨率 → 关光晕 → 减特效密度，保证弱机也不卡
+  // 注意：切到后台、窗口被遮挡时浏览器会把 rAF 限速到 1~2fps，这种"假掉帧"必须忽略，否则一回来就被降到最低画质
+  const perf = { fps: 60, level: 0, frames: 0, acc: 0, lastTs: performance.now(), low: 0, high: 0 };
+  const basePixelRatio = renderer.getPixelRatio();
+  function applyPerfLevel() {
+    const pr = perf.level <= 0
+      ? basePixelRatio
+      : (perf.level === 1 ? Math.max(1, basePixelRatio * 0.8) : Math.max(1, basePixelRatio * 0.62));
+    renderer.setPixelRatio(pr);
+    composer.setSize(window.innerWidth, window.innerHeight);
+    if (bloomPass) bloomPass.enabled = perf.level < 2;
+    effects.setFxDensity(perf.level >= 3 ? 0.55 : 1);
+  }
+
   function animate() {
     requestAnimationFrame(animate);
+    const nowTs = performance.now();
+    perf.acc += nowTs - perf.lastTs;
+    perf.lastTs = nowTs;
+    perf.frames += 1;
+    if (perf.acc >= 1500) {
+      perf.fps = (perf.frames * 1000) / perf.acc;
+      perf.frames = 0;
+      perf.acc = 0;
+      const throttle = document.visibilityState !== 'visible' || perf.fps < 8;
+      if (!throttle) {
+        if (perf.fps < 45) {
+          perf.low += 1;
+          perf.high = 0;
+          if (perf.low >= 2 && perf.level < 3) { perf.level += 1; perf.low = 0; applyPerfLevel(); }
+        } else if (perf.fps > 56) {
+          perf.high += 1;
+          perf.low = 0;
+          if (perf.high >= 6 && perf.level > 0) { perf.level -= 1; perf.high = 0; applyPerfLevel(); }
+        } else {
+          perf.low = 0;
+          perf.high = 0;
+        }
+      } else {
+        perf.low = 0;
+      }
+    }
     const dt = Math.min(clock.getDelta(), 0.05);
     const elapsed = clock.elapsedTime;
     introTime += dt;
@@ -445,10 +493,13 @@ export function createStarlightScene(container, onPhotoClick) {
     invRootQuat.copy(root.quaternion).invert();
     polaris.update(elapsed, starOpacity, starScale, invRootQuat, camera.quaternion);
 
-    const posArr = treeGeo.attributes.position.array;
     const speed = Math.min(1, dt * 3.6);
-    for (let i = 0; i < posArr.length; i++) posArr[i] += (targetPos[i] - posArr[i]) * speed;
-    treeGeo.attributes.position.needsUpdate = true;
+    if (morphActive) {
+      const posArr = treeGeo.attributes.position.array;
+      for (let i = 0; i < posArr.length; i++) posArr[i] += (targetPos[i] - posArr[i]) * speed;
+      treeGeo.attributes.position.needsUpdate = true;
+      if (introTime > LEAD_END + 2.5 && performance.now() > morphUntil) morphActive = false;
+    }
 
     const targetPhotoScale = activeShape === 'tree' ? 1.0 : 2.15;
     photoGroup.children.forEach((cg, idx) => {
@@ -469,13 +520,25 @@ export function createStarlightScene(container, onPhotoClick) {
   }
   animate();
 
+  // 调试探针：便于排查"是否真的在渲染/是否被降档"，平时不占资源
+  try {
+    window.__xinzuan = {
+      perf, quality: quality.tier, conf: Q,
+      intro: () => introTime, morphing: () => morphActive,
+      pixelRatio: () => renderer.getPixelRatio(),
+      triangles: () => renderer.info.render.triangles,
+      calls: () => renderer.info.render.calls,
+    };
+  } catch { /* 忽略 */ }
+
   return {
     setTheme, setShape, setPhotosVisible, setPhotoHiddenIndex, getPhotoScreenOffset, replayIntro, rebuildPhotos,
     triggerDiamondRain: () => effects.triggerDiamondRain(8.0),
     triggerSanta: () => santa.launchSanta(),
     spawnFirework: () => effects.spawnFirework(),
     launchWishStar: () => effects.launchWishStar(activeTheme),
-    hitTestPhoto, ctrl,
+    hitTestPhoto, ctrl, perf,
+    setFxDensity: (d) => effects.setFxDensity(d),
     get photos() { return photos; },
   };
 }

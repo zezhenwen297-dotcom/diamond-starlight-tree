@@ -1,6 +1,6 @@
 // 星钻圣诞树 · 通用开源相册引擎（自动读取 photos/manifest.json + 浏览器 IndexedDB 持久化用户上传照片）
 
-import { getQuality } from './quality.js?v=10';
+import { getQuality } from './quality.js?v=16';
 
 const DB_NAME = 'xinzuan_tree_photos_v1';
 const STORE_NAME = 'uploads';

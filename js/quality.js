@@ -9,7 +9,9 @@ export const TIERS = {
     maxPixels: 8000000, // 约 4K 级别的渲染像素总量
     maxDPR: 2.5,
     aniso: 16,
-    tex: 1600,
+    tex: 1200,
+    tree: 36000,
+    sea: 38000,
     thumb: 'thumb-hi',
     bloom: [0.52, 0.46, 0.72],
   },
@@ -19,7 +21,9 @@ export const TIERS = {
     maxPixels: 3600000,
     maxDPR: 2,
     aniso: 8,
-    tex: 1024,
+    tex: 900,
+    tree: 24000,
+    sea: 26000,
     thumb: 'thumb',
     bloom: [0.42, 0.38, 0.78],
   },
@@ -29,7 +33,9 @@ export const TIERS = {
     maxPixels: 1600000,
     maxDPR: 1.5,
     aniso: 4,
-    tex: 768,
+    tex: 640,
+    tree: 14000,
+    sea: 15000,
     thumb: 'thumb',
     bloom: [0.34, 0.32, 0.82],
   },
@@ -76,6 +82,6 @@ export function getQuality() {
   else if (gpu.strong) auto = 'high';
 
   const tierKey = key || auto;
-  cached = { tier: tierKey, conf: TIERS[tierKey], gpu: gpu.name, auto, forced: !!key };
+  cached = { tier: tierKey, conf: TIERS[tierKey], gpu: gpu.name, auto, forced: !!key, software: !!gpu.software };
   return cached;
 }
