@@ -1,0 +1,5 @@
+# 个人版：照片随站点一起发布，因此不再忽略 photos/
+照片对应表.txt
+.DS_Store
+Thumbs.db
+*.bak-*
