@@ -1,8 +1,8 @@
 // 星钻圣诞树 · 交互控制、照片 360° 旋飞出入、钻石银河雨、音乐律动与精准手势对接
-import { createStarlightScene } from './scene.js?v=3';
-import { createGestureController } from './gestures.js?v=3';
-import { loadPhotoNotes, savePhotoNote, loadWishes, saveWish, seedPhotoNotes } from './config.js?v=3';
-import { loadAllPhotos, saveUploadedFiles, clearUploadedPhotos } from './photoStore.js?v=3';
+import { createStarlightScene } from './scene.js?v=5';
+import { createGestureController } from './gestures.js?v=5';
+import { loadPhotoNotes, savePhotoNote, loadWishes, saveWish, seedPhotoNotes } from './config.js?v=5';
+import { loadAllPhotos, saveUploadedFiles, clearUploadedPhotos } from './photoStore.js?v=5';
 
 const $ = (id) => document.getElementById(id);
 const container = $('canvas-container');
@@ -44,6 +44,61 @@ async function seedNotesFromSite() {
   } catch {}
 }
 seedNotesFromSite();
+
+// 背景音乐：EXO《첫 눈（初雪）》官方试听片段（打开页面即尝试播放，被浏览器拦截时首次触屏自动接着播）
+const bgm = $('bgm');
+const bgmBtn = $('bgmBtn');
+let bgmWanted = true;
+
+function syncBgmLabel() {
+  const playing = bgm && !bgm.paused && !bgm.ended;
+  bgmBtn.textContent = `♪ 初雪（EXO）：${bgmWanted ? '开' : '关'}`;
+  bgmBtn.classList.toggle('active', bgmWanted);
+  if (playing) bgmBtn.textContent = '♪ 初雪（EXO）：播放中';
+}
+
+async function tryPlayBgm() {
+  if (!bgm || !bgmWanted) return false;
+  try {
+    bgm.volume = 0.85;
+    await bgm.play();
+    syncBgmLabel();
+    return true;
+  } catch {
+    syncBgmLabel();
+    return false;
+  }
+}
+
+if (bgm) {
+  bgm.addEventListener('play', syncBgmLabel);
+  bgm.addEventListener('pause', syncBgmLabel);
+  tryPlayBgm(); // 能自动播放就立刻响
+  // 浏览器禁止无交互自动播放：第一次点按/触屏/按键时补上
+  const unlockBgm = () => {
+    if (bgmWanted && bgm.paused) {
+      tryPlayBgm().then((ok) => {
+        if (ok) showToast('初雪响起，愿这个冬夜温柔待你 ♪');
+      });
+    }
+  };
+  ['pointerdown', 'touchstart', 'keydown'].forEach((ev) => {
+    window.addEventListener(ev, unlockBgm, { passive: true });
+  });
+  bgmBtn.addEventListener('click', async () => {
+    if (bgm.paused) {
+      bgmWanted = true;
+      const ok = await tryPlayBgm();
+      showToast(ok ? '初雪响起，愿这个冬夜温柔待你 ♪' : '浏览器拦住了自动播放，再点一下试试 ♪');
+    } else {
+      bgmWanted = false;
+      bgm.pause();
+      showToast('背景音乐已暂停 ♪');
+    }
+    syncBgmLabel();
+  });
+  syncBgmLabel();
+}
 
 $('photoFileInput').addEventListener('change', async (e) => {
   const added = await saveUploadedFiles(e.target.files);

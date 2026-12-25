@@ -84,6 +84,7 @@
         <button class="action-btn" id="wishBtn">★ 放飞许愿星</button>
         <button class="action-btn" id="fireworkBtn">✺ 盛大五彩烟花（右滑）</button>
         <button class="action-btn active" id="togglePhotosBtn">◈ 记忆星片：开</button>
+        <button class="action-btn" id="bgmBtn">♪ 初雪（EXO）：开</button>
         <button class="action-btn" id="randomPhotoBtn">❖ 抽一张圣诞照片</button>
         <label class="action-btn file-btn">
           ＋ 添加圣诞照片（可多选）
@@ -173,6 +174,8 @@
   </div>
 
   <div class="toast" id="toast"></div>
-  <script type="module" src="./js/interact.js?v=3"></script>
+  <!-- 背景音乐：EXO《첫 눈（初雪）》完整版（本地音源，随站点一起发布） -->
+  <audio id="bgm" loop preload="auto" src="./music/first-snow.mp3"></audio>
+  <script type="module" src="./js/interact.js?v=5"></script>
 </body>
 </html>
