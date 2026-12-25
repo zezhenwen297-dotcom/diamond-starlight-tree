@@ -1,8 +1,8 @@
 // 星钻圣诞树 · 交互控制、照片 360° 旋飞出入、钻石银河雨、音乐律动与精准手势对接
-import { createStarlightScene } from './scene.js?v=5';
-import { createGestureController } from './gestures.js?v=5';
-import { loadPhotoNotes, savePhotoNote, loadWishes, saveWish, seedPhotoNotes } from './config.js?v=5';
-import { loadAllPhotos, saveUploadedFiles, clearUploadedPhotos } from './photoStore.js?v=5';
+import { createStarlightScene } from './scene.js?v=6';
+import { createGestureController } from './gestures.js?v=6';
+import { loadPhotoNotes, savePhotoNote, loadWishes, saveWish, seedPhotoNotes } from './config.js?v=6';
+import { loadAllPhotos, saveUploadedFiles, clearUploadedPhotos } from './photoStore.js?v=6';
 
 const $ = (id) => document.getElementById(id);
 const container = $('canvas-container');
@@ -177,6 +177,15 @@ function triggerRain() {
 }
 $('rainBtn').addEventListener('click', triggerRain);
 $('quickRainBtn').addEventListener('click', triggerRain);
+
+// 访问开场自动庆祝：钻石银河雨 + 三连五彩烟花（每次打开页面自动来一轮）
+function autoCelebrateOnVisit() {
+  triggerRain();
+  app.spawnFirework();
+  setTimeout(() => app.spawnFirework(), 620);
+  setTimeout(() => app.spawnFirework(), 1240);
+}
+setTimeout(autoCelebrateOnVisit, 6200); // 等树的螺旋点亮动画成形后再绽放
 $('santaBtn').addEventListener('click', () => {
   app.triggerSanta();
   showToast('圣诞老人驾着星光雪橇飞来洒礼物啦 🎅');
