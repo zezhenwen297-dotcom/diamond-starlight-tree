@@ -1,6 +1,6 @@
 // 星钻圣诞树 · 领航星碎钻火花、天降钻石银河雨、地起极光星潮升空、超大三层五彩碎钻烟花与许愿星
 import * as THREE from 'three';
-import { TREE_BASE_Y, TREE_HEIGHT, TREE_BASE_R, THEMES } from './config.js?v=1';
+import { TREE_BASE_Y, TREE_HEIGHT, TREE_BASE_R, THEMES } from './config.js?v=2';
 
 const GEM_SPARK_VERT = `
   attribute float aLife;

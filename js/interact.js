@@ -1,8 +1,8 @@
 // 星钻圣诞树 · 交互控制、照片 360° 旋飞出入、钻石银河雨、音乐律动与精准手势对接
-import { createStarlightScene } from './scene.js?v=1';
-import { createGestureController } from './gestures.js?v=1';
-import { loadPhotoNotes, savePhotoNote, loadWishes, saveWish, seedPhotoNotes } from './config.js?v=1';
-import { loadAllPhotos, saveUploadedFiles, clearUploadedPhotos } from './photoStore.js?v=1';
+import { createStarlightScene } from './scene.js?v=2';
+import { createGestureController } from './gestures.js?v=2';
+import { loadPhotoNotes, savePhotoNote, loadWishes, saveWish, seedPhotoNotes } from './config.js?v=2';
+import { loadAllPhotos, saveUploadedFiles, clearUploadedPhotos } from './photoStore.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 const container = $('canvas-container');
@@ -38,7 +38,7 @@ async function seedNotesFromSite() {
     const res = await fetch(`./notes.json?t=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) return;
     const remote = await res.json();
-    if (seedPhotoNotes(remote)) {
+    if (seedPhotoNotes(remote, remote.__v)) {
       showToast('树上的手记已永久载入 ✦');
     }
   } catch {}

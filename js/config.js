@@ -220,19 +220,28 @@ export function savePhotoNote(id, text) {
   localStorage.setItem(NOTE_KEY, JSON.stringify(all));
 }
 
-// 站点内置手记（./notes.json）：只补齐本机缺失的条目，绝不覆盖访客自己写的内容
-export function seedPhotoNotes(remote) {
+// 站点内置手记（./notes.json）：首次补齐缺失条目；站点发布新版本时才覆盖已发布的条目，
+// 访客自己新增、而站点没有收录的内容一律保留
+const NOTE_SITE_VER_KEY = 'xinzuan_photo_notes_site_v1';
+
+export function seedPhotoNotes(remote, version) {
   if (!remote || typeof remote !== 'object') return false;
   const all = loadPhotoNotes();
+  const lastVer = localStorage.getItem(NOTE_SITE_VER_KEY) || '';
+  const isNewPublish = Boolean(version) && String(version) !== lastVer;
   let changed = false;
   Object.keys(remote).forEach((id) => {
+    if (id.startsWith('__')) return;
     const text = remote[id];
-    if (typeof text === 'string' && text.trim() && !(id in all)) {
+    if (typeof text !== 'string' || !text.trim()) return;
+    const shouldWrite = isNewPublish || !(id in all);
+    if (shouldWrite && all[id] !== text) {
       all[id] = text;
       changed = true;
     }
   });
   if (changed) localStorage.setItem(NOTE_KEY, JSON.stringify(all));
+  if (isNewPublish) localStorage.setItem(NOTE_SITE_VER_KEY, String(version));
   return changed;
 }
 export function loadWishes() {

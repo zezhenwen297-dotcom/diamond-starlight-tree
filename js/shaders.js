@@ -1,6 +1,6 @@
 // 星钻圣诞树 · 极细星沙着色器、银河涟漪着色器与针芒北极星贴图
 import * as THREE from 'three';
-import { TREE_BASE_Y, TREE_HEIGHT, TREE_BASE_R } from './config.js?v=1';
+import { TREE_BASE_Y, TREE_HEIGHT, TREE_BASE_R } from './config.js?v=2';
 
 // 1. 极细碎钻树身着色器（支持开场螺旋生长 uGrow 与落定星芒扫光 uSweep）
 export const TREE_SAND_VERT = `

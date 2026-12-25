@@ -1,6 +1,6 @@
 // 星钻圣诞树 · 高密碎钻轻纱笼罩、满钻北极星、漫天碎钻星雪与树梢碎钻相框贴图
 import * as THREE from 'three';
-import { TREE_BASE_Y, TREE_HEIGHT, TREE_BASE_R } from './config.js?v=1';
+import { TREE_BASE_Y, TREE_HEIGHT, TREE_BASE_R } from './config.js?v=2';
 
 // 1. 圣诞树外圈「丰盈碎钻笼罩轻纱」（24000 颗无硬边界羽化悬浮碎钻粉 + 柔和钻雾）
 export function createGossamerVeil(root) {
